@@ -1,0 +1,1654 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>共同小金库</title>
+  <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-auth-compat.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --primary: #f59e0b;
+      --primary-light: #fbbf24;
+      --primary-dark: #d97706;
+      --primary-glow: rgba(245,158,11,0.15);
+      --success: #10b981;
+      --danger: #ef4444;
+      --warning: #f59e0b;
+      --bg: #fefce8;
+      --card: #ffffff;
+      --text: #1e293b;
+      --text-light: #64748b;
+      --border: #f3e8cc;
+      --shadow: 0 1px 3px rgba(0,0,0,0.06), 0 1px 2px rgba(0,0,0,0.04);
+      --shadow-lg: 0 10px 25px rgba(0,0,0,0.06);
+      --radius: 16px;
+    }
+
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+    }
+
+    /* Auth Screen */
+    .auth-screen {
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      background: linear-gradient(135deg, #f59e0b 0%, #f97316 50%, #ec4899 100%);
+    }
+
+    .auth-card {
+      background: white;
+      border-radius: 24px;
+      padding: 40px;
+      width: 100%;
+      max-width: 400px;
+      box-shadow: 0 25px 50px rgba(0,0,0,0.15);
+    }
+
+    .auth-card h1 {
+      font-size: 28px;
+      font-weight: 800;
+      text-align: center;
+      margin-bottom: 8px;
+    }
+
+    .auth-card .subtitle {
+      text-align: center;
+      color: var(--text-light);
+      margin-bottom: 30px;
+      font-size: 14px;
+    }
+
+    .form-group {
+      margin-bottom: 16px;
+    }
+
+    .form-group label {
+      display: block;
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--text-light);
+      margin-bottom: 6px;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+
+    .form-group input, .form-group select, .form-group textarea {
+      width: 100%;
+      padding: 12px 16px;
+      border: 2px solid var(--border);
+      border-radius: 12px;
+      font-size: 15px;
+      font-family: inherit;
+      transition: border-color 0.2s;
+      outline: none;
+      background: #fffef5;
+    }
+
+    .form-group input:focus, .form-group select:focus, .form-group textarea:focus {
+      border-color: var(--primary);
+    }
+
+    .btn {
+      padding: 12px 24px;
+      border: none;
+      border-radius: 12px;
+      font-size: 15px;
+      font-weight: 700;
+      font-family: inherit;
+      cursor: pointer;
+      transition: all 0.2s;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .btn-primary {
+      background: linear-gradient(135deg, var(--primary), var(--primary-dark));
+      color: white;
+      width: 100%;
+      justify-content: center;
+      box-shadow: 0 4px 12px rgba(245,158,11,0.3);
+    }
+
+    .btn-primary:hover { transform: translateY(-1px); box-shadow: 0 6px 16px rgba(245,158,11,0.4); }
+
+    .btn-success { background: var(--success); color: white; }
+    .btn-success:hover { background: #059669; }
+
+    .btn-danger { background: var(--danger); color: white; }
+    .btn-danger:hover { background: #dc2626; }
+
+    .btn-outline {
+      background: transparent;
+      color: var(--primary-dark);
+      border: 2px solid var(--primary);
+    }
+    .btn-outline:hover { background: var(--primary); color: white; }
+
+    .btn-ghost {
+      background: var(--primary-glow);
+      color: var(--primary-dark);
+      border: none;
+    }
+    .btn-ghost:hover { background: rgba(245,158,11,0.25); }
+
+    .btn-sm { padding: 8px 14px; font-size: 13px; }
+
+    .btn-icon {
+      width: 38px; height: 38px;
+      padding: 0;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      border-radius: 10px;
+      background: #fffef5;
+      border: 1px solid var(--border);
+      cursor: pointer;
+      transition: all 0.2s;
+      font-size: 16px;
+    }
+    .btn-icon:hover { background: var(--border); }
+
+    .auth-toggle {
+      text-align: center;
+      margin-top: 20px;
+      color: var(--text-light);
+      font-size: 14px;
+    }
+    .auth-toggle a {
+      color: var(--primary-dark);
+      cursor: pointer;
+      font-weight: 700;
+      text-decoration: none;
+    }
+
+    /* Main App */
+    .app-container {
+      max-width: 520px;
+      margin: 0 auto;
+      padding: 16px;
+      padding-bottom: 80px;
+    }
+
+    /* Header */
+    .header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 16px 0;
+      margin-bottom: 12px;
+    }
+
+    .header h1 {
+      font-size: 22px;
+      font-weight: 800;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .user-info {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 14px;
+      color: var(--text-light);
+    }
+
+    .user-avatar {
+      width: 36px; height: 36px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, var(--primary), var(--primary-dark));
+      color: white;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 800;
+      font-size: 14px;
+    }
+
+    /* Fund Selector */
+    .fund-bar {
+      background: var(--card);
+      border-radius: var(--radius);
+      padding: 14px 18px;
+      margin-bottom: 16px;
+      box-shadow: var(--shadow);
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .fund-bar select {
+      flex: 1;
+      min-width: 0;
+      padding: 10px 12px;
+      border: 2px solid var(--border);
+      border-radius: 10px;
+      font-size: 15px;
+      font-family: inherit;
+      font-weight: 600;
+      outline: none;
+      background: #fffef5;
+    }
+
+    .fund-bar select:focus { border-color: var(--primary); }
+
+    /* Fund Hero */
+    .fund-hero {
+      background: linear-gradient(135deg, #f59e0b 0%, #f97316 50%, #ec4899 100%);
+      border-radius: 20px;
+      padding: 28px 24px;
+      margin-bottom: 16px;
+      color: white;
+      box-shadow: 0 8px 24px rgba(245,158,11,0.3);
+      position: relative;
+      overflow: hidden;
+    }
+
+    .fund-hero::before {
+      content: '';
+      position: absolute;
+      top: -30px; right: -30px;
+      width: 120px; height: 120px;
+      border-radius: 50%;
+      background: rgba(255,255,255,0.1);
+    }
+
+    .fund-hero::after {
+      content: '';
+      position: absolute;
+      bottom: -20px; left: -20px;
+      width: 80px; height: 80px;
+      border-radius: 50%;
+      background: rgba(255,255,255,0.08);
+    }
+
+    .fund-hero .label {
+      font-size: 13px;
+      opacity: 0.85;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      margin-bottom: 4px;
+    }
+
+    .fund-hero .balance {
+      font-size: 42px;
+      font-weight: 800;
+      line-height: 1.1;
+      margin-bottom: 16px;
+      position: relative;
+    }
+
+    .fund-hero-stats {
+      display: flex;
+      gap: 20px;
+      position: relative;
+    }
+
+    .fund-hero-stat {
+      flex: 1;
+    }
+
+    .fund-hero-stat .val {
+      font-size: 18px;
+      font-weight: 700;
+    }
+
+    .fund-hero-stat .lbl {
+      font-size: 11px;
+      opacity: 0.75;
+      margin-top: 2px;
+    }
+
+    /* Tabs */
+    .tabs {
+      display: flex;
+      gap: 4px;
+      background: var(--card);
+      border-radius: var(--radius);
+      padding: 4px;
+      margin-bottom: 16px;
+      box-shadow: var(--shadow);
+    }
+
+    .tab {
+      flex: 1;
+      padding: 10px;
+      text-align: center;
+      border-radius: 10px;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.2s;
+      color: var(--text-light);
+      border: none;
+      background: none;
+      font-family: inherit;
+    }
+
+    .tab.active {
+      background: linear-gradient(135deg, var(--primary), var(--primary-dark));
+      color: white;
+      box-shadow: 0 2px 8px rgba(245,158,11,0.3);
+    }
+
+    .tab:hover:not(.active) { background: var(--primary-glow); }
+
+    /* Cards */
+    .card {
+      background: var(--card);
+      border-radius: var(--radius);
+      padding: 20px;
+      margin-bottom: 12px;
+      box-shadow: var(--shadow);
+    }
+
+    .card h2 {
+      font-size: 16px;
+      font-weight: 800;
+      margin-bottom: 14px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    /* Transaction List */
+    .tx-item {
+      display: flex;
+      align-items: center;
+      padding: 12px 0;
+      border-bottom: 1px solid var(--border);
+      gap: 12px;
+    }
+
+    .tx-item:last-child { border-bottom: none; }
+
+    .tx-icon {
+      width: 42px; height: 42px;
+      border-radius: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 20px;
+      flex-shrink: 0;
+    }
+
+    .tx-icon.deposit { background: #d1fae5; }
+    .tx-icon.expense { background: #fee2e2; }
+    .tx-icon.withdraw { background: #fef3c7; }
+
+    .tx-details { flex: 1; min-width: 0; }
+
+    .tx-details .name {
+      font-weight: 700;
+      font-size: 14px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .tx-details .meta {
+      font-size: 12px;
+      color: var(--text-light);
+      margin-top: 2px;
+    }
+
+    .tx-amount {
+      font-weight: 800;
+      font-size: 15px;
+      white-space: nowrap;
+    }
+
+    .tx-amount.in { color: var(--success); }
+    .tx-amount.out { color: var(--danger); }
+
+    /* Contribution list */
+    .contrib-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 12px 0;
+      border-bottom: 1px solid var(--border);
+    }
+    .contrib-item:last-child { border-bottom: none; }
+
+    .contrib-left {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .contrib-bar-bg {
+      height: 8px;
+      background: var(--border);
+      border-radius: 4px;
+      flex: 1;
+      min-width: 60px;
+      overflow: hidden;
+    }
+
+    .contrib-bar-fill {
+      height: 100%;
+      border-radius: 4px;
+      background: linear-gradient(90deg, var(--primary), var(--primary-dark));
+      transition: width 0.5s ease;
+    }
+
+    .contrib-values {
+      text-align: right;
+      font-size: 13px;
+      white-space: nowrap;
+    }
+
+    .contrib-values .main { font-weight: 700; }
+    .contrib-values .sub { color: var(--text-light); font-size: 11px; }
+
+    /* Members */
+    .member-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 10px 0;
+      border-bottom: 1px solid var(--border);
+    }
+    .member-row:last-child { border-bottom: none; }
+
+    .member-left {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-weight: 600;
+      font-size: 14px;
+    }
+
+    /* Modal */
+    .modal-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(0,0,0,0.5);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      z-index: 1000;
+      padding: 20px;
+      opacity: 0;
+      visibility: hidden;
+      transition: all 0.3s;
+    }
+
+    .modal-overlay.active { opacity: 1; visibility: visible; }
+
+    .modal {
+      background: white;
+      border-radius: 24px;
+      padding: 28px;
+      width: 100%;
+      max-width: 440px;
+      max-height: 90vh;
+      overflow-y: auto;
+      transform: translateY(20px);
+      transition: transform 0.3s;
+    }
+
+    .modal-overlay.active .modal { transform: translateY(0); }
+
+    .modal h2 {
+      font-size: 20px;
+      font-weight: 800;
+      margin-bottom: 20px;
+    }
+
+    .modal-actions {
+      display: flex;
+      gap: 10px;
+      margin-top: 20px;
+    }
+
+    .modal-actions .btn { flex: 1; justify-content: center; }
+
+    /* Checkbox group */
+    .checkbox-group {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 6px;
+    }
+
+    .checkbox-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 8px 14px;
+      border: 2px solid var(--border);
+      border-radius: 10px;
+      cursor: pointer;
+      font-size: 13px;
+      font-weight: 500;
+      transition: all 0.2s;
+      user-select: none;
+    }
+
+    .checkbox-chip.checked {
+      border-color: var(--primary);
+      background: var(--primary-glow);
+      color: var(--primary-dark);
+      font-weight: 700;
+    }
+
+    .share-code {
+      background: var(--primary-glow);
+      border: 2px dashed var(--primary);
+      border-radius: 12px;
+      padding: 16px;
+      text-align: center;
+      font-size: 24px;
+      font-weight: 800;
+      letter-spacing: 4px;
+      color: var(--primary-dark);
+      cursor: pointer;
+      margin: 10px 0;
+      transition: all 0.2s;
+    }
+
+    .share-code:hover { background: rgba(245,158,11,0.25); }
+
+    .empty-state {
+      text-align: center;
+      padding: 40px 20px;
+      color: var(--text-light);
+    }
+
+    .empty-state .icon { font-size: 48px; margin-bottom: 12px; }
+    .empty-state p { font-size: 14px; line-height: 1.6; }
+
+    .toast {
+      position: fixed;
+      bottom: 30px;
+      left: 50%;
+      transform: translateX(-50%) translateY(100px);
+      background: var(--text);
+      color: white;
+      padding: 12px 24px;
+      border-radius: 12px;
+      font-size: 14px;
+      font-weight: 600;
+      z-index: 2000;
+      transition: transform 0.3s;
+    }
+
+    .toast.show { transform: translateX(-50%) translateY(0); }
+
+    .hidden { display: none !important; }
+
+    /* FAB */
+    .fab-group {
+      position: fixed;
+      bottom: 24px;
+      right: 24px;
+      display: flex;
+      flex-direction: column-reverse;
+      gap: 10px;
+      z-index: 100;
+    }
+
+    .fab {
+      width: 56px; height: 56px;
+      border-radius: 50%;
+      border: none;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 24px;
+      cursor: pointer;
+      box-shadow: 0 4px 14px rgba(0,0,0,0.15);
+      transition: all 0.2s;
+    }
+
+    .fab:hover { transform: scale(1.08); }
+
+    .fab-deposit {
+      background: linear-gradient(135deg, var(--success), #059669);
+      color: white;
+    }
+
+    .fab-expense {
+      background: linear-gradient(135deg, var(--danger), #dc2626);
+      color: white;
+    }
+
+    /* Net badge */
+    .net-badge {
+      display: inline-block;
+      padding: 3px 10px;
+      border-radius: 20px;
+      font-size: 12px;
+      font-weight: 700;
+    }
+    .net-badge.positive { background: #d1fae5; color: #059669; }
+    .net-badge.negative { background: #fee2e2; color: #dc2626; }
+    .net-badge.zero { background: #f1f5f9; color: #64748b; }
+
+    /* Quick actions */
+    .quick-actions {
+      display: flex;
+      gap: 10px;
+      margin-bottom: 16px;
+    }
+
+    .quick-action {
+      flex: 1;
+      padding: 16px 12px;
+      border-radius: var(--radius);
+      border: none;
+      cursor: pointer;
+      font-family: inherit;
+      font-size: 13px;
+      font-weight: 700;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
+      transition: all 0.2s;
+    }
+
+    .quick-action .qa-icon { font-size: 24px; }
+
+    .quick-action.deposit-btn {
+      background: #d1fae5;
+      color: #059669;
+    }
+    .quick-action.deposit-btn:hover { background: #a7f3d0; }
+
+    .quick-action.expense-btn {
+      background: #fee2e2;
+      color: #dc2626;
+    }
+    .quick-action.expense-btn:hover { background: #fecaca; }
+
+    .quick-action.withdraw-btn {
+      background: #fef3c7;
+      color: #b45309;
+    }
+    .quick-action.withdraw-btn:hover { background: #fde68a; }
+
+    @media (max-width: 600px) {
+      .app-container { padding: 10px; padding-bottom: 80px; }
+      .card { padding: 16px; }
+      .header { flex-direction: row; gap: 8px; }
+      .fund-hero .balance { font-size: 32px; }
+      .fab-group { bottom: 16px; right: 16px; }
+      .fab { width: 50px; height: 50px; font-size: 22px; }
+    }
+  </style>
+</head>
+<body>
+
+<!-- Auth Screen -->
+<div id="authScreen" class="auth-screen">
+  <div class="auth-card">
+    <h1>🏦 共同小金库</h1>
+    <p class="subtitle">和重要的人，一起攒钱、一起花钱</p>
+
+    <div id="authLogin">
+      <div class="form-group">
+        <label>邮箱</label>
+        <input type="email" id="loginEmail" placeholder="your@email.com">
+      </div>
+      <div class="form-group">
+        <label>密码</label>
+        <input type="password" id="loginPassword" placeholder="至少 6 位">
+      </div>
+      <button class="btn btn-primary" onclick="login()">🔓 登 录</button>
+      <p class="auth-toggle">还没有账号？ <a onclick="toggleAuth()">立即注册</a></p>
+    </div>
+
+    <div id="authRegister" class="hidden">
+      <div class="form-group">
+        <label>昵称</label>
+        <input type="text" id="regName" placeholder="你的名字">
+      </div>
+      <div class="form-group">
+        <label>邮箱</label>
+        <input type="email" id="regEmail" placeholder="your@email.com">
+      </div>
+      <div class="form-group">
+        <label>密码</label>
+        <input type="password" id="regPassword" placeholder="至少 6 位">
+      </div>
+      <button class="btn btn-primary" onclick="register()">✨ 注 册</button>
+      <p class="auth-toggle">已有账号？ <a onclick="toggleAuth()">去登录</a></p>
+    </div>
+  </div>
+</div>
+
+<!-- Main App -->
+<div id="mainApp" class="app-container hidden">
+  <div class="header">
+    <h1>🏦 共同小金库</h1>
+    <div class="user-info">
+      <span id="userName"></span>
+      <div class="user-avatar" id="userAvatar"></div>
+      <button class="btn-icon" onclick="logout()" title="退出登录">🚪</button>
+    </div>
+  </div>
+
+  <!-- Fund Bar -->
+  <div class="fund-bar">
+    <select id="fundSelect" onchange="switchFund()">
+      <option value="">-- 选择金库 --</option>
+    </select>
+    <button class="btn btn-sm btn-ghost" onclick="showModal('createFundModal')">+ 新建</button>
+    <button class="btn btn-sm btn-ghost" onclick="showModal('joinFundModal')">🔗 加入</button>
+  </div>
+
+  <!-- Content (only when fund is selected) -->
+  <div id="fundContent" class="hidden">
+    <!-- Fund Hero -->
+    <div class="fund-hero">
+      <div class="label">💰 金库余额</div>
+      <div class="balance" id="fundBalance">¥0.00</div>
+      <div class="fund-hero-stats">
+        <div class="fund-hero-stat">
+          <div class="val" id="fundTotalIn">¥0</div>
+          <div class="lbl">累计充入</div>
+        </div>
+        <div class="fund-hero-stat">
+          <div class="val" id="fundTotalOut">¥0</div>
+          <div class="lbl">累计支出</div>
+        </div>
+        <div class="fund-hero-stat">
+          <div class="val" id="fundTxCount">0</div>
+          <div class="lbl">交易笔数</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Quick Actions -->
+    <div class="quick-actions">
+      <button class="quick-action deposit-btn" onclick="showDepositModal()">
+        <span class="qa-icon">💵</span>
+        充入
+      </button>
+      <button class="quick-action expense-btn" onclick="showExpenseModal()">
+        <span class="qa-icon">🛒</span>
+        支出
+      </button>
+      <button class="quick-action withdraw-btn" onclick="showWithdrawModal()">
+        <span class="qa-icon">💸</span>
+        提取
+      </button>
+    </div>
+
+    <!-- Tabs -->
+    <div class="tabs">
+      <button class="tab active" data-tab="transactions" onclick="switchTab('transactions')">📋 流水</button>
+      <button class="tab" data-tab="contributions" onclick="switchTab('contributions')">📊 贡献</button>
+      <button class="tab" data-tab="members" onclick="switchTab('members')">👥 成员</button>
+    </div>
+
+    <!-- Transactions Tab -->
+    <div id="tab-transactions">
+      <div class="card">
+        <h2>📋 金库流水</h2>
+        <div id="txList"></div>
+      </div>
+    </div>
+
+    <!-- Contributions Tab -->
+    <div id="tab-contributions" class="hidden">
+      <div class="card">
+        <h2>💰 每人充入</h2>
+        <div id="depositBreakdown"></div>
+      </div>
+      <div class="card">
+        <h2>📊 收支对比</h2>
+        <div id="contribDetail"></div>
+      </div>
+    </div>
+
+    <!-- Members Tab -->
+    <div id="tab-members" class="hidden">
+      <div class="card">
+        <h2>👥 金库成员</h2>
+        <div id="membersList"></div>
+      </div>
+      <div class="card">
+        <h2>🔗 邀请码</h2>
+        <p style="color:var(--text-light);font-size:13px;margin-bottom:10px;">分享邀请码给朋友，让他们加入金库</p>
+        <div class="share-code" id="shareCode" onclick="copyShareCode()"></div>
+        <p style="text-align:center;color:var(--text-light);font-size:12px;">点击复制</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- No Fund Selected -->
+  <div id="noFund" class="card">
+    <div class="empty-state">
+      <div class="icon">🏦</div>
+      <p>还没有选择金库<br>创建一个新金库或输入邀请码加入</p>
+    </div>
+  </div>
+</div>
+
+<!-- Create Fund Modal -->
+<div id="createFundModal" class="modal-overlay" onclick="closeModalOverlay(event)">
+  <div class="modal">
+    <h2>🏦 新建金库</h2>
+    <div class="form-group">
+      <label>金库名称</label>
+      <input type="text" id="newFundName" placeholder="如：旅行基金、家庭小金库、情侣存钱罐">
+    </div>
+    <div class="form-group">
+      <label>存钱目标（可选）</label>
+      <input type="number" id="newFundGoal" placeholder="0.00" step="0.01" min="0">
+    </div>
+    <div class="form-group">
+      <label>货币</label>
+      <select id="newFundCurrency">
+        <option value="¥">¥ 人民币 (CNY)</option>
+        <option value="$">$ 美元 (USD)</option>
+        <option value="€">€ 欧元 (EUR)</option>
+        <option value="£">£ 英镑 (GBP)</option>
+        <option value="¥">¥ 日元 (JPY)</option>
+      </select>
+    </div>
+    <div class="form-group">
+      <label>用途说明（可选）</label>
+      <textarea id="newFundDesc" rows="2" placeholder="这个金库用来做什么？"></textarea>
+    </div>
+    <div class="modal-actions">
+      <button class="btn btn-outline" onclick="hideModal('createFundModal')">取消</button>
+      <button class="btn btn-primary" onclick="createFund()">✨ 创建</button>
+    </div>
+  </div>
+</div>
+
+<!-- Join Fund Modal -->
+<div id="joinFundModal" class="modal-overlay" onclick="closeModalOverlay(event)">
+  <div class="modal">
+    <h2>🔗 加入金库</h2>
+    <div class="form-group">
+      <label>邀请码</label>
+      <input type="text" id="joinCode" placeholder="输入 6 位邀请码">
+    </div>
+    <div class="modal-actions">
+      <button class="btn btn-outline" onclick="hideModal('joinFundModal')">取消</button>
+      <button class="btn btn-primary" onclick="joinFund()">加入</button>
+    </div>
+  </div>
+</div>
+
+<!-- Deposit Modal -->
+<div id="depositModal" class="modal-overlay" onclick="closeModalOverlay(event)">
+  <div class="modal">
+    <h2>💵 充入金库</h2>
+    <div class="form-group">
+      <label>金额</label>
+      <input type="number" id="depAmount" placeholder="0.00" step="0.01" min="0">
+    </div>
+    <div class="form-group">
+      <label>谁充的钱</label>
+      <select id="depWho"></select>
+    </div>
+    <div class="form-group">
+      <label>备注（可选）</label>
+      <input type="text" id="depNote" placeholder="如：这个月零花钱">
+    </div>
+    <div class="modal-actions">
+      <button class="btn btn-outline" onclick="hideModal('depositModal')">取消</button>
+      <button class="btn btn-success" onclick="addDeposit()">💵 充入</button>
+    </div>
+  </div>
+</div>
+
+<!-- Expense Modal -->
+<div id="expenseModal" class="modal-overlay" onclick="closeModalOverlay(event)">
+  <div class="modal">
+    <h2>🛒 金库支出</h2>
+    <div class="form-group">
+      <label>金额</label>
+      <input type="number" id="expAmount" placeholder="0.00" step="0.01" min="0">
+    </div>
+    <div class="form-group">
+      <label>描述</label>
+      <input type="text" id="expDesc" placeholder="买了什么？">
+    </div>
+    <div class="form-group">
+      <label>谁花的</label>
+      <select id="expWho"></select>
+    </div>
+    <div class="form-group">
+      <label>分类</label>
+      <select id="expCategory">
+        <option value="food">🍔 餐饮</option>
+        <option value="transport">🚗 交通</option>
+        <option value="shopping">🛍️ 购物</option>
+        <option value="entertainment">🎮 娱乐</option>
+        <option value="travel">✈️ 旅行</option>
+        <option value="housing">🏠 住房</option>
+        <option value="medical">💊 医疗</option>
+        <option value="gift">🎁 礼物</option>
+        <option value="other">📦 其他</option>
+      </select>
+    </div>
+    <div class="modal-actions">
+      <button class="btn btn-outline" onclick="hideModal('expenseModal')">取消</button>
+      <button class="btn btn-danger" onclick="addExpense()">🛒 支出</button>
+    </div>
+  </div>
+</div>
+
+<!-- Withdraw Modal -->
+<div id="withdrawModal" class="modal-overlay" onclick="closeModalOverlay(event)">
+  <div class="modal">
+    <h2>💸 从金库提取</h2>
+    <div class="form-group">
+      <label>金额</label>
+      <input type="number" id="wdAmount" placeholder="0.00" step="0.01" min="0">
+    </div>
+    <div class="form-group">
+      <label>提取给谁</label>
+      <select id="wdWho"></select>
+    </div>
+    <div class="form-group">
+      <label>原因（可选）</label>
+      <input type="text" id="wdNote" placeholder="如：退还多充的部分">
+    </div>
+    <div class="modal-actions">
+      <button class="btn btn-outline" onclick="hideModal('withdrawModal')">取消</button>
+      <button class="btn btn-primary" style="background:linear-gradient(135deg,#f59e0b,#d97706);" onclick="addWithdraw()">💸 提取</button>
+    </div>
+  </div>
+</div>
+
+<!-- Toast -->
+<div id="toast" class="toast"></div>
+
+<script>
+// ============================================
+// 🔧 FIREBASE CONFIG - REPLACE WITH YOUR OWN
+// ============================================
+const firebaseConfig = {
+  apiKey: "AIzaSyDJlnr4Z1-wY6Q-mVtLz6YV2l0-_RhR8Is",
+  authDomain: "shared-ledger-b40db.firebaseapp.com",
+  projectId: "shared-ledger-b40db",
+  storageBucket: "shared-ledger-b40db.firebasestorage.app",
+  messagingSenderId: "1091437518303",
+  appId: "1:1091437518303:web:5d60d72828f02d5625386a",
+  measurementId: "G-Z7DT3Q0X2S"
+};
+
+firebase.initializeApp(firebaseConfig);
+const db = firebase.firestore();
+const auth = firebase.auth();
+
+// ============================================
+// State
+// ============================================
+let currentUser = null;
+let currentFundId = null;
+let funds = [];
+let transactions = [];
+let members = [];
+let unsubTx = null;
+let unsubMembers = null;
+let memberNameCache = {};
+
+const CATEGORIES = {
+  food: { icon: '🍔', label: '餐饮' },
+  transport: { icon: '🚗', label: '交通' },
+  shopping: { icon: '🛍️', label: '购物' },
+  entertainment: { icon: '🎮', label: '娱乐' },
+  travel: { icon: '✈️', label: '旅行' },
+  housing: { icon: '🏠', label: '住房' },
+  medical: { icon: '💊', label: '医疗' },
+  gift: { icon: '🎁', label: '礼物' },
+  other: { icon: '📦', label: '其他' }
+};
+
+// ============================================
+// Auth
+// ============================================
+function toggleAuth() {
+  document.getElementById('authLogin').classList.toggle('hidden');
+  document.getElementById('authRegister').classList.toggle('hidden');
+}
+
+async function register() {
+  const name = document.getElementById('regName').value.trim();
+  const email = document.getElementById('regEmail').value.trim();
+  const password = document.getElementById('regPassword').value;
+
+  if (!name || !email || !password) return showToast('请填写所有字段');
+  if (password.length < 6) return showToast('密码至少 6 位');
+
+  try {
+    const cred = await auth.createUserWithEmailAndPassword(email, password);
+    await cred.user.updateProfile({ displayName: name });
+    await db.collection('users').doc(cred.user.uid).set({
+      name, email,
+      createdAt: firebase.firestore.FieldValue.serverTimestamp()
+    });
+    showToast('注册成功！');
+  } catch (e) {
+    showToast('注册失败: ' + e.message);
+  }
+}
+
+async function login() {
+  const email = document.getElementById('loginEmail').value.trim();
+  const password = document.getElementById('loginPassword').value;
+
+  if (!email || !password) return showToast('请填写邮箱和密码');
+
+  try {
+    await auth.signInWithEmailAndPassword(email, password);
+  } catch (e) {
+    showToast('登录失败: ' + e.message);
+  }
+}
+
+function logout() {
+  cleanupListeners();
+  currentFundId = null;
+  funds = [];
+  transactions = [];
+  members = [];
+  memberNameCache = {};
+  auth.signOut();
+}
+
+auth.onAuthStateChanged(user => {
+  cleanupListeners();
+  currentFundId = null;
+  funds = [];
+  transactions = [];
+  members = [];
+  memberNameCache = {};
+
+  if (user) {
+    currentUser = user;
+    document.getElementById('authScreen').classList.add('hidden');
+    document.getElementById('mainApp').classList.remove('hidden');
+    document.getElementById('userName').textContent = user.displayName || user.email;
+    document.getElementById('userAvatar').textContent = (user.displayName || user.email)[0].toUpperCase();
+
+    document.getElementById('fundContent').classList.add('hidden');
+    document.getElementById('noFund').classList.remove('hidden');
+    document.getElementById('fundSelect').value = '';
+
+    loadFunds();
+  } else {
+    currentUser = null;
+    document.getElementById('authScreen').classList.remove('hidden');
+    document.getElementById('mainApp').classList.add('hidden');
+  }
+});
+
+// ============================================
+// Funds
+// ============================================
+async function loadFunds() {
+  const snap = await db.collection('funds')
+    .where('memberIds', 'array-contains', currentUser.uid)
+    .get();
+
+  funds = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+  const sel = document.getElementById('fundSelect');
+  sel.innerHTML = '<option value="">-- 选择金库 --</option>';
+  funds.forEach(f => {
+    sel.innerHTML += `<option value="${f.id}">${f.name}</option>`;
+  });
+
+  if (currentFundId && funds.find(f => f.id === currentFundId)) {
+    sel.value = currentFundId;
+  }
+}
+
+async function createFund() {
+  const name = document.getElementById('newFundName').value.trim();
+  const goal = parseFloat(document.getElementById('newFundGoal').value) || 0;
+  const currency = document.getElementById('newFundCurrency').value;
+  const desc = document.getElementById('newFundDesc').value.trim();
+  if (!name) return showToast('请输入金库名称');
+
+  try {
+    const code = generateCode();
+    const ref = await db.collection('funds').add({
+      name, currency, goal, description: desc,
+      inviteCode: code,
+      createdBy: currentUser.uid,
+      memberIds: [currentUser.uid],
+      totalDeposited: 0,
+      totalSpent: 0,
+      totalWithdrawn: 0,
+      balance: 0,
+      createdAt: firebase.firestore.FieldValue.serverTimestamp()
+    });
+
+    hideModal('createFundModal');
+    document.getElementById('newFundName').value = '';
+    document.getElementById('newFundGoal').value = '';
+    document.getElementById('newFundDesc').value = '';
+    showToast('金库创建成功！邀请码: ' + code);
+
+    await loadFunds();
+    currentFundId = ref.id;
+    document.getElementById('fundSelect').value = ref.id;
+    switchFund();
+  } catch (e) {
+    showToast('创建失败: ' + e.message);
+  }
+}
+
+async function joinFund() {
+  const code = document.getElementById('joinCode').value.trim().toUpperCase();
+  if (!code) return showToast('请输入邀请码');
+
+  const snap = await db.collection('funds').where('inviteCode', '==', code).get();
+  if (snap.empty) return showToast('邀请码无效');
+
+  const doc = snap.docs[0];
+  await doc.ref.update({
+    memberIds: firebase.firestore.FieldValue.arrayUnion(currentUser.uid)
+  });
+
+  hideModal('joinFundModal');
+  document.getElementById('joinCode').value = '';
+  showToast('成功加入金库！');
+
+  await loadFunds();
+  currentFundId = doc.id;
+  document.getElementById('fundSelect').value = doc.id;
+  switchFund();
+}
+
+function switchFund() {
+  const id = document.getElementById('fundSelect').value;
+  if (!id) {
+    currentFundId = null;
+    document.getElementById('fundContent').classList.add('hidden');
+    document.getElementById('noFund').classList.remove('hidden');
+    cleanupListeners();
+    return;
+  }
+
+  currentFundId = id;
+  document.getElementById('fundContent').classList.remove('hidden');
+  document.getElementById('noFund').classList.add('hidden');
+
+  const fund = funds.find(f => f.id === id);
+  if (fund) {
+    document.getElementById('shareCode').textContent = fund.inviteCode;
+  }
+
+  listenToMembers();
+  listenToTransactions();
+}
+
+function copyShareCode() {
+  const code = document.getElementById('shareCode').textContent;
+  navigator.clipboard.writeText(code).then(() => showToast('邀请码已复制！'));
+}
+
+// ============================================
+// Members
+// ============================================
+function listenToMembers() {
+  if (unsubMembers) unsubMembers();
+  unsubMembers = db.collection('funds').doc(currentFundId)
+    .onSnapshot(doc => {
+      const data = doc.data();
+      if (!data) return;
+      members = data.memberIds || [];
+      renderMembers();
+      updateMemberSelects();
+      // Also update fund totals from snapshot
+      const fund = funds.find(f => f.id === currentFundId);
+      if (fund) {
+        fund.balance = data.balance || 0;
+        fund.totalDeposited = data.totalDeposited || 0;
+        fund.totalSpent = data.totalSpent || 0;
+        fund.totalWithdrawn = data.totalWithdrawn || 0;
+      }
+    });
+}
+
+async function getMemberName(uid) {
+  if (memberNameCache[uid]) return memberNameCache[uid];
+  const snap = await db.collection('users').doc(uid).get();
+  const name = snap.exists ? (snap.data().name || snap.data().email) : '未知';
+  memberNameCache[uid] = name;
+  return name;
+}
+
+async function renderMembers() {
+  const container = document.getElementById('membersList');
+  if (members.length === 0) {
+    container.innerHTML = '<div class="empty-state"><p>暂无成员</p></div>';
+    return;
+  }
+
+  const names = await Promise.all(members.map(uid => getMemberName(uid)));
+  container.innerHTML = members.map((uid, i) => `
+    <div class="member-row">
+      <div class="member-left">
+        <div class="user-avatar" style="width:32px;height:32px;font-size:13px;">${names[i][0]}</div>
+        ${names[i]}
+        ${uid === currentUser.uid ? ' <span style="color:var(--primary-dark);font-size:11px;font-weight:700;">(我)</span>' : ''}
+      </div>
+      ${uid !== currentUser.uid ? `<button class="btn-icon" onclick="removeMember('${uid}')" title="移除">✕</button>` : ''}
+    </div>
+  `).join('');
+}
+
+async function removeMember(uid) {
+  if (!confirm('确定要移除该成员吗？')) return;
+  await db.collection('funds').doc(currentFundId).update({
+    memberIds: firebase.firestore.FieldValue.arrayRemove(uid)
+  });
+  showToast('成员已移除');
+}
+
+async function updateMemberSelects() {
+  const names = await Promise.all(members.map(uid => getMemberName(uid)));
+
+  // Deposit "who"
+  const depSel = document.getElementById('depWho');
+  depSel.innerHTML = members.map((uid, i) =>
+    `<option value="${uid}" ${uid === currentUser.uid ? 'selected' : ''}>${names[i]}${uid === currentUser.uid ? ' (我)' : ''}</option>`
+  ).join('');
+
+  // Expense "who"
+  const expSel = document.getElementById('expWho');
+  expSel.innerHTML = members.map((uid, i) =>
+    `<option value="${uid}" ${uid === currentUser.uid ? 'selected' : ''}>${names[i]}${uid === currentUser.uid ? ' (我)' : ''}</option>`
+  ).join('');
+
+  // Withdraw "who"
+  const wdSel = document.getElementById('wdWho');
+  wdSel.innerHTML = members.map((uid, i) =>
+    `<option value="${uid}" ${uid === currentUser.uid ? 'selected' : ''}>${names[i]}${uid === currentUser.uid ? ' (我)' : ''}</option>`
+  ).join('');
+}
+
+// ============================================
+// Transactions
+// ============================================
+function listenToTransactions() {
+  if (unsubTx) unsubTx();
+  unsubTx = db.collection('funds').doc(currentFundId)
+    .collection('transactions')
+    .orderBy('createdAt', 'desc')
+    .onSnapshot(snap => {
+      transactions = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+      renderAll();
+    });
+}
+
+function renderAll() {
+  const fund = funds.find(f => f.id === currentFundId);
+  if (!fund) return;
+
+  const currency = fund.currency || '¥';
+
+  // Calculate from transactions
+  let totalIn = 0, totalOut = 0, txCount = transactions.length;
+  transactions.forEach(t => {
+    if (t.type === 'deposit') totalIn += t.amount;
+    else if (t.type === 'expense') totalOut += t.amount;
+    else if (t.type === 'withdraw') totalOut += t.amount;
+  });
+
+  const balance = totalIn - totalOut;
+
+  // Update fund data
+  fund.balance = balance;
+  fund.totalDeposited = totalIn;
+  fund.totalSpent = totalOut;
+
+  // Hero
+  document.getElementById('fundBalance').textContent = currency + balance.toFixed(2);
+  document.getElementById('fundTotalIn').textContent = currency + totalIn.toFixed(0);
+  document.getElementById('fundTotalOut').textContent = currency + totalOut.toFixed(0);
+  document.getElementById('fundTxCount').textContent = txCount;
+
+  // Goal progress
+  if (fund.goal > 0) {
+    const pct = Math.min((balance / fund.goal) * 100, 100);
+    document.getElementById('fundBalance').innerHTML =
+      `${currency}${balance.toFixed(2)}<div style="font-size:12px;opacity:0.8;margin-top:4px;">目标 ${currency}${fund.goal.toFixed(0)} · ${pct.toFixed(0)}%</div>`;
+  }
+
+  renderTransactions();
+  renderContributions();
+}
+
+function renderTransactions() {
+  const container = document.getElementById('txList');
+  const fund = funds.find(f => f.id === currentFundId);
+  const currency = fund?.currency || '¥';
+
+  if (transactions.length === 0) {
+    container.innerHTML = '<div class="empty-state"><div class="icon">📋</div><p>还没有任何交易<br>充入第一笔，让金库动起来！</p></div>';
+    return;
+  }
+
+  Promise.all(transactions.map(t => getMemberName(t.userId))).then(names => {
+    container.innerHTML = transactions.map((t, i) => {
+      const isIn = t.type === 'deposit';
+      const isOut = t.type === 'expense' || t.type === 'withdraw';
+      const date = t.createdAt?.toDate ? t.createdAt.toDate().toLocaleDateString('zh-CN', { month: 'short', day: 'numeric' }) : '';
+
+      let icon, iconClass, label;
+      if (t.type === 'deposit') {
+        icon = '💵'; iconClass = 'deposit'; label = t.note || '充入';
+      } else if (t.type === 'withdraw') {
+        icon = '💸'; iconClass = 'withdraw'; label = t.note || '提取';
+      } else {
+        const cat = CATEGORIES[t.category] || CATEGORIES.other;
+        icon = cat.icon; iconClass = 'expense'; label = t.description || cat.label;
+      }
+
+      return `
+        <div class="tx-item">
+          <div class="tx-icon ${iconClass}">${icon}</div>
+          <div class="tx-details">
+            <div class="name">${label}</div>
+            <div class="meta">${names[i]} · ${date}</div>
+          </div>
+          <div class="tx-amount ${isIn ? 'in' : 'out'}">${isIn ? '+' : '-'}${currency}${t.amount.toFixed(2)}</div>
+          ${t.createdBy === currentUser.uid ? `<button class="btn-icon" style="width:28px;height:28px;font-size:12px;" onclick="deleteTx('${t.id}')" title="删除">✕</button>` : ''}
+        </div>
+      `;
+    }).join('');
+  });
+}
+
+function renderContributions() {
+  const container1 = document.getElementById('depositBreakdown');
+  const container2 = document.getElementById('contribDetail');
+  const fund = funds.find(f => f.id === currentFundId);
+  const currency = fund?.currency || '¥';
+
+  // Calculate per-person stats
+  const stats = {};
+  members.forEach(uid => {
+    stats[uid] = { deposited: 0, spent: 0, withdrawn: 0 };
+  });
+
+  transactions.forEach(t => {
+    if (!stats[t.userId]) return;
+    if (t.type === 'deposit') stats[t.userId].deposited += t.amount;
+    else if (t.type === 'expense') stats[t.userId].spent += t.amount;
+    else if (t.type === 'withdraw') stats[t.userId].withdrawn += t.amount;
+  });
+
+  const totalDeposited = Object.values(stats).reduce((s, v) => s + v.deposited, 0);
+  const maxDeposit = Math.max(...Object.values(stats).map(v => v.deposited), 1);
+
+  Promise.all(members.map(uid => getMemberName(uid))).then(names => {
+    // Deposit breakdown
+    container1.innerHTML = members.map((uid, i) => {
+      const pct = totalDeposited > 0 ? (stats[uid].deposited / totalDeposited * 100) : 0;
+      const barPct = (stats[uid].deposited / maxDeposit * 100);
+      return `
+        <div class="contrib-item">
+          <div class="contrib-left">
+            <div class="user-avatar" style="width:28px;height:28px;font-size:11px;">${names[i][0]}</div>
+            <span style="font-size:13px;font-weight:600;min-width:50px;">${names[i]}</span>
+            <div class="contrib-bar-bg">
+              <div class="contrib-bar-fill" style="width:${barPct}%"></div>
+            </div>
+          </div>
+          <div class="contrib-values">
+            <div class="main">${currency}${stats[uid].deposited.toFixed(2)}</div>
+            <div class="sub">${pct.toFixed(0)}%</div>
+          </div>
+        </div>
+      `;
+    }).join('');
+
+    // Detailed breakdown
+    container2.innerHTML = members.map((uid, i) => {
+      const net = stats[uid].deposited - stats[uid].spent - stats[uid].withdrawn;
+      const badge = net > 0.01 ? 'positive' : net < -0.01 ? 'negative' : 'zero';
+      const badgeText = net > 0.01 ? `净贡献 +${currency}${net.toFixed(2)}` :
+                       net < -0.01 ? `净提取 ${currency}${net.toFixed(2)}` : '收支平衡';
+      return `
+        <div class="contrib-item">
+          <div class="contrib-left">
+            <div class="user-avatar" style="width:28px;height:28px;font-size:11px;">${names[i][0]}</div>
+            <span style="font-size:13px;font-weight:600;">${names[i]}</span>
+          </div>
+          <div style="text-align:right;">
+            <div style="font-size:11px;color:var(--text-light);">充入 ${currency}${stats[uid].deposited.toFixed(2)} · 花出 ${currency}${(stats[uid].spent + stats[uid].withdrawn).toFixed(2)}</div>
+            <span class="net-badge ${badge}">${badgeText}</span>
+          </div>
+        </div>
+      `;
+    }).join('');
+  });
+}
+
+// ============================================
+// Actions
+// ============================================
+function showDepositModal() {
+  document.getElementById('depAmount').value = '';
+  document.getElementById('depNote').value = '';
+  showModal('depositModal');
+}
+
+function showExpenseModal() {
+  document.getElementById('expAmount').value = '';
+  document.getElementById('expDesc').value = '';
+  showModal('expenseModal');
+}
+
+function showWithdrawModal() {
+  document.getElementById('wdAmount').value = '';
+  document.getElementById('wdNote').value = '';
+  showModal('withdrawModal');
+}
+
+async function addDeposit() {
+  const amount = parseFloat(document.getElementById('depAmount').value);
+  const who = document.getElementById('depWho').value;
+  const note = document.getElementById('depNote').value.trim();
+
+  if (!amount || amount <= 0) return showToast('请输入有效金额');
+
+  try {
+    await db.collection('funds').doc(currentFundId)
+      .collection('transactions').add({
+        type: 'deposit',
+        amount,
+        userId: who,
+        note,
+        createdBy: currentUser.uid,
+        createdAt: firebase.firestore.FieldValue.serverTimestamp()
+      });
+
+    // Update fund totals
+    await db.collection('funds').doc(currentFundId).update({
+      totalDeposited: firebase.firestore.FieldValue.increment(amount),
+      balance: firebase.firestore.FieldValue.increment(amount)
+    });
+
+    hideModal('depositModal');
+    showToast('💵 充入成功！');
+  } catch (e) {
+    showToast('充入失败: ' + e.message);
+  }
+}
+
+async function addExpense() {
+  const amount = parseFloat(document.getElementById('expAmount').value);
+  const desc = document.getElementById('expDesc').value.trim();
+  const who = document.getElementById('expWho').value;
+  const category = document.getElementById('expCategory').value;
+
+  if (!amount || amount <= 0) return showToast('请输入有效金额');
+  if (!desc) return showToast('请输入描述');
+
+  const fund = funds.find(f => f.id === currentFundId);
+  if (amount > (fund?.balance || 0)) {
+    if (!confirm(`余额不足！当前余额 ${fund.currency}${fund.balance.toFixed(2)}，确定要继续支出 ${fund.currency}${amount.toFixed(2)} 吗？`)) return;
+  }
+
+  try {
+    await db.collection('funds').doc(currentFundId)
+      .collection('transactions').add({
+        type: 'expense',
+        amount,
+        userId: who,
+        description: desc,
+        category,
+        createdBy: currentUser.uid,
+        createdAt: firebase.firestore.FieldValue.serverTimestamp()
+      });
+
+    await db.collection('funds').doc(currentFundId).update({
+      totalSpent: firebase.firestore.FieldValue.increment(amount),
+      balance: firebase.firestore.FieldValue.increment(-amount)
+    });
+
+    hideModal('expenseModal');
+    showToast('🛒 支出已记录！');
+  } catch (e) {
+    showToast('支出失败: ' + e.message);
+  }
+}
+
+async function addWithdraw() {
+  const amount = parseFloat(document.getElementById('wdAmount').value);
+  const who = document.getElementById('wdWho').value;
+  const note = document.getElementById('wdNote').value.trim();
+
+  if (!amount || amount <= 0) return showToast('请输入有效金额');
+
+  const fund = funds.find(f => f.id === currentFundId);
+  if (amount > (fund?.balance || 0)) {
+    return showToast(`余额不足！当前余额 ${fund?.currency || '¥'}${(fund?.balance || 0).toFixed(2)}`);
+  }
+
+  try {
+    await db.collection('funds').doc(currentFundId)
+      .collection('transactions').add({
+        type: 'withdraw',
+        amount,
+        userId: who,
+        note,
+        createdBy: currentUser.uid,
+        createdAt: firebase.firestore.FieldValue.serverTimestamp()
+      });
+
+    await db.collection('funds').doc(currentFundId).update({
+      totalWithdrawn: firebase.firestore.FieldValue.increment(amount),
+      balance: firebase.firestore.FieldValue.increment(-amount)
+    });
+
+    hideModal('withdrawModal');
+    showToast('💸 提取成功！');
+  } catch (e) {
+    showToast('提取失败: ' + e.message);
+  }
+}
+
+async function deleteTx(id) {
+  if (!confirm('确定要删除这条交易吗？\n（金库余额将自动调整）')) return;
+
+  const tx = transactions.find(t => t.id === id);
+  if (!tx) return;
+
+  try {
+    await db.collection('funds').doc(currentFundId)
+      .collection('transactions').doc(id).delete();
+
+    // Adjust fund totals
+    if (tx.type === 'deposit') {
+      await db.collection('funds').doc(currentFundId).update({
+        totalDeposited: firebase.firestore.FieldValue.increment(-tx.amount),
+        balance: firebase.firestore.FieldValue.increment(-tx.amount)
+      });
+    } else if (tx.type === 'expense') {
+      await db.collection('funds').doc(currentFundId).update({
+        totalSpent: firebase.firestore.FieldValue.increment(-tx.amount),
+        balance: firebase.firestore.FieldValue.increment(tx.amount)
+      });
+    } else if (tx.type === 'withdraw') {
+      await db.collection('funds').doc(currentFundId).update({
+        totalWithdrawn: firebase.firestore.FieldValue.increment(-tx.amount),
+        balance: firebase.firestore.FieldValue.increment(tx.amount)
+      });
+    }
+
+    showToast('交易已删除');
+  } catch (e) {
+    showToast('删除失败: ' + e.message);
+  }
+}
+
+// ============================================
+// Tab Switching
+// ============================================
+function switchTab(tab) {
+  document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+  document.querySelector(`.tab[data-tab="${tab}"]`).classList.add('active');
+
+  ['transactions', 'contributions', 'members'].forEach(t => {
+    document.getElementById('tab-' + t).classList.toggle('hidden', t !== tab);
+  });
+}
+
+// ============================================
+// Modal Helpers
+// ============================================
+function showModal(id) { document.getElementById(id).classList.add('active'); }
+function hideModal(id) { document.getElementById(id).classList.remove('active'); }
+function closeModalOverlay(e) {
+  if (e.target.classList.contains('modal-overlay')) e.target.classList.remove('active');
+}
+
+// ============================================
+// Toast
+// ============================================
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 3000);
+}
+
+// ============================================
+// Utils
+// ============================================
+function generateCode() {
+  const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+  let code = '';
+  for (let i = 0; i < 6; i++) code += chars[Math.floor(Math.random() * chars.length)];
+  return code;
+}
+
+function cleanupListeners() {
+  if (unsubTx) { unsubTx(); unsubTx = null; }
+  if (unsubMembers) { unsubMembers(); unsubMembers = null; }
+}
+</script>
+</body>
+</html>
